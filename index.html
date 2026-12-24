@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CekLink</title>
+<style>
+body{margin:0;background:#0f1117;color:#eee;font-family:system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:48px 16px}
+input,button{width:100%;box-sizing:border-box;padding:14px;border-radius:10px;border:0;font-size:16px;margin-top:10px}
+button{background:#4f7cff;color:#fff;font-weight:700}
+li{word-break:break-all;margin:8px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>CekLink</h1>
+<p>Lihat tujuan asli link pendek sebelum dibuka.</p>
+<form id="f">
+<input id="u" type="url" placeholder="https://..." required>
+<button>Cek link</button>
+</form>
+<p id="s"></p>
+<ol id="h"></ol>
+</main>
+<script>
+f.onsubmit = async (e) => {
+  e.preventDefault();
+  s.textContent = 'Memeriksa...';
+  h.replaceChildren();
+  try {
+    const r = await fetch('/api/cek?url=' + encodeURIComponent(u.value));
+    const d = await r.json();
+    s.textContent = d.error || 'Urutan redirect (paling bawah = tujuan terakhir):';
+    for (const link of d.jejak || []) {
+      const li = document.createElement('li');
+      li.textContent = link;
+      h.append(li);
+    }
+  } catch {
+    s.textContent = 'Gagal menghubungi server.';
+  }
+};
+</script>
+</body>
+</html>
