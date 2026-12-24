@@ -72,6 +72,7 @@ module.exports = async (req, res) => {
 
   const jejak = [];
   const visited = new Set();
+  let previewUrl = null;
   try {
     let current = new URL(raw);
     if (!['http:', 'https:'].includes(current.protocol) || current.username || current.password) {
@@ -84,6 +85,8 @@ module.exports = async (req, res) => {
       visited.add(current.href);
 
       const pinnedAddress = await resolvePublic(current.hostname);
+      // Hanya URL yang lolos validasi alamat publik yang boleh ditawarkan sebagai preview.
+      previewUrl = current.href;
       const result = await requestOnce(current, pinnedAddress);
       jejak.push({ url: current.href, status: result.status });
 
@@ -103,6 +106,6 @@ module.exports = async (req, res) => {
     const message = error.message === 'Host tidak mengarah ke alamat publik yang diizinkan.'
       ? 'Host tujuan tidak diizinkan demi keamanan.'
       : 'Tautan tidak dapat diperiksa. Situs mungkin memblokir pemeriksaan otomatis atau membutuhkan verifikasi/interaksi.';
-    return res.status(400).json({ error: message, jejak, selesai: false });
+    return res.status(400).json({ error: message, jejak, selesai: false, ...(previewUrl ? { previewUrl } : {}) });
   }
 };

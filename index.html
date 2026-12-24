@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f1117">
 <title>CekLink — Redirect Checker</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0f1117;color:#f4f5f7;font-family:system-ui,-apple-system,Segoe UI,sans-serif}main{width:min(100% - 32px,640px);margin:0 auto;padding:64px 0 48px}h1{font-size:clamp(36px,8vw,54px);letter-spacing:-1.8px;margin:0 0 8px}p{color:#c5c8d0;line-height:1.55}.intro{font-size:18px;margin:0 0 30px}form{display:grid;gap:12px}input{width:100%;padding:17px 16px;border:1px solid #303541;border-radius:14px;background:#fff;color:#15171c;font-size:16px;outline:none}input:focus{border-color:#6c8fff;box-shadow:0 0 0 3px #4f7cff33}button{padding:16px;border:0;border-radius:14px;background:#4f7cff;color:white;font-size:17px;font-weight:750;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.status{margin:22px 0 10px;font-weight:650}.hint{font-size:13px;color:#9299a8;margin-top:18px}.results{padding:0;list-style:none;display:grid;gap:10px}.results li{padding:14px;background:#191d26;border:1px solid #292f3b;border-radius:12px;overflow-wrap:anywhere}.step{display:block;color:#8faaff;font-size:12px;font-weight:700;margin-bottom:6px}.url{color:#f0f2f7;font-size:14px}.empty{color:#aeb4c0;font-size:14px}.tag{display:inline-block;margin-left:7px;padding:2px 7px;border-radius:20px;background:#29354f;color:#b9cbff;font-size:11px}.foot{border-top:1px solid #282d37;margin-top:28px;padding-top:16px;font-size:12px;color:#858d9b}
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0f1117;color:#f4f5f7;font-family:system-ui,-apple-system,Segoe UI,sans-serif}main{width:min(100% - 32px,640px);margin:0 auto;padding:64px 0 48px}h1{font-size:clamp(36px,8vw,54px);letter-spacing:-1.8px;margin:0 0 8px}p{color:#c5c8d0;line-height:1.55}.intro{font-size:18px;margin:0 0 30px}form{display:grid;gap:12px}input{width:100%;padding:17px 16px;border:1px solid #303541;border-radius:14px;background:#fff;color:#15171c;font-size:16px;outline:none}input:focus{border-color:#6c8fff;box-shadow:0 0 0 3px #4f7cff33}button{padding:16px;border:0;border-radius:14px;background:#4f7cff;color:white;font-size:17px;font-weight:750;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.status{margin:22px 0 10px;font-weight:650}.hint{font-size:13px;color:#9299a8;margin-top:18px}.results{padding:0;list-style:none;display:grid;gap:10px}.results li{padding:14px;background:#191d26;border:1px solid #292f3b;border-radius:12px;overflow-wrap:anywhere}.step{display:block;color:#8faaff;font-size:12px;font-weight:700;margin-bottom:6px}.url{color:#f0f2f7;font-size:14px}.empty{color:#aeb4c0;font-size:14px}.tag{display:inline-block;margin-left:7px;padding:2px 7px;border-radius:20px;background:#29354f;color:#b9cbff;font-size:11px}.foot{border-top:1px solid #282d37;margin-top:28px;padding-top:16px;font-size:12px;color:#858d9b}.interactive{display:none;margin-top:20px;padding:14px;background:#191d26;border:1px solid #303746;border-radius:14px}.interactive.show{display:block}.preview{width:100%;height: min(68vh,620px);min-height:360px;border:1px solid #3a4252;border-radius:10px;background:#fff}.secondary{background:#29354f;color:#dce5ff;font-size:14px;padding:12px}.small{font-size:13px;color:#aeb4c0}.continue{display:grid;gap:8px;margin-top:14px}.continue input{font-size:14px;padding:13px}
 </style>
 </head>
 <body>
@@ -19,6 +19,20 @@
   </form>
   <p class="status" id="status" role="status" aria-live="polite"></p>
   <ol class="results" id="results"></ol>
+  <section class="interactive" id="interactive" aria-label="Pratinjau interaktif">
+    <p><strong>Interactive Preview</strong></p>
+    <p class="small" id="previewNotice">Halaman tujuan dibuka di dalam bingkai terbatas. Beberapa situs menolak iframe atau mungkin tidak berfungsi sempurna.</p>
+    <button class="secondary" id="showPreview" type="button">Tampilkan halaman tujuan</button>
+    <div id="previewArea" hidden>
+      <iframe class="preview" id="previewFrame" title="Pratinjau halaman tujuan" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe>
+      <p class="small">Jika halaman kosong atau menolak ditampilkan, situs tersebut mungkin melarang iframe. CekLink tidak dapat memaksa pembatasan itu dibuka.</p>
+    </div>
+    <form class="continue" id="continueForm">
+      <label for="continueUrl" class="small">Jika setelah verifikasi kamu memperoleh URL baru, tempelkan di sini untuk melanjutkan pemeriksaan.</label>
+      <input id="continueUrl" type="url" placeholder="https://tujuan-berikutnya.example/" required>
+      <button class="secondary" type="submit">Lanjutkan pemeriksaan URL</button>
+    </form>
+  </section>
   <p class="hint">CekLink memeriksa redirect HTTP(S) yang dapat diakses langsung. Halaman yang memerlukan CAPTCHA, login, JavaScript, cookie khusus, atau interaksi pengguna mungkin tidak dapat ditelusuri.</p>
   <div class="foot">Jangan membuka tautan yang tidak dikenal. Hasil pemeriksaan bukan jaminan bahwa sebuah situs aman.</div>
 </main>
@@ -28,18 +42,48 @@ const input = document.getElementById('urlInput');
 const button = document.getElementById('submitButton');
 const statusEl = document.getElementById('status');
 const results = document.getElementById('results');
+const interactive = document.getElementById('interactive');
+const showPreview = document.getElementById('showPreview');
+const previewArea = document.getElementById('previewArea');
+const previewFrame = document.getElementById('previewFrame');
+const continueForm = document.getElementById('continueForm');
+const continueUrl = document.getElementById('continueUrl');
+let currentPreviewUrl = '';
+
+showPreview.addEventListener('click', () => {
+  if (!currentPreviewUrl) return;
+  previewFrame.src = currentPreviewUrl;
+  previewArea.hidden = false;
+  showPreview.disabled = true;
+  showPreview.textContent = 'Halaman tujuan ditampilkan';
+});
+
+continueForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  input.value = continueUrl.value.trim();
+  form.requestSubmit();
+});
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   results.replaceChildren();
+  interactive.classList.remove('show');
+  previewArea.hidden = true;
+  previewFrame.removeAttribute('src');
+  currentPreviewUrl = '';
   statusEl.textContent = 'Sedang memeriksa redirect…';
   button.disabled = true;
   button.textContent = 'Memeriksa…';
   try {
     const response = await fetch('/api/cek?url=' + encodeURIComponent(input.value.trim()));
     const data = await response.json();
-    if (!response.ok && !data.jejak?.length) throw new Error(data.error || 'Tautan tidak dapat diperiksa.');
+    if (!response.ok && !data.jejak?.length && !data.previewUrl) throw new Error(data.error || 'Tautan tidak dapat diperiksa.');
     const trace = Array.isArray(data.jejak) ? data.jejak : [];
+    currentPreviewUrl = data.previewUrl || '';
+    if (currentPreviewUrl) {
+      interactive.classList.add('show');
+      continueUrl.value = '';
+    }
     trace.forEach((item, index) => {
       const li = document.createElement('li');
       const step = document.createElement('span');
